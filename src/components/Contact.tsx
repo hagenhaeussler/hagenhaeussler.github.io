@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Mail, Linkedin, MapPin, FileText, Github } from "lucide-react";
+import { Mail, Linkedin, MapPin, Github } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export const Contact = () => {
@@ -121,20 +121,9 @@ export const Contact = () => {
           <Card className="p-8 bg-gradient-primary text-primary-foreground">
             <h3 className="text-2xl font-bold mb-4">Interested in working together?</h3>
             <p className="mb-6 opacity-90">
-              Check out my CV or reach out directly. I'm looking forward to hearing from you!
+              I'm looking forward to hearing from you!
             </p>
             <div className="flex flex-wrap gap-4 justify-center">
-              <Button
-                size="lg"
-                variant="secondary"
-                className="bg-background text-foreground hover:bg-background/90"
-                asChild
-              >
-                <a href="/Hagen_Haeussler_CV.pdf" target="_blank" rel="noopener noreferrer">
-                  <FileText className="mr-2 h-5 w-5" />
-                  Download CV
-                </a>
-              </Button>
               <Button
                 size="lg"
                 variant="outline"
