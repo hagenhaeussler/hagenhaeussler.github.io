@@ -385,6 +385,8 @@ const ProjectGraph = () => {
   const posRef = useRef<Record<string, Pt> | null>(null);
   const hoverTimer = useRef<number>();
   const frame = useRef<number>();
+  const [peeked, setPeeked] = useState<Record<string, boolean>>({});
+  const peekTimers = useRef<Record<string, number>>({});
 
   const open = hovered ?? pinned;
 
@@ -459,14 +461,23 @@ const ProjectGraph = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [width, sizes, open]);
 
+  // A quick pass over a leaf gives it a small preview that lingers for a moment;
+  // resting on it (or clicking) opens the full card.
   const enter = (id: string) => {
+    window.clearTimeout(peekTimers.current[id]);
+    setPeeked((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
     window.clearTimeout(hoverTimer.current);
     if (hovered === id) return;
-    hoverTimer.current = window.setTimeout(() => setHovered(id), 350);
+    hoverTimer.current = window.setTimeout(() => setHovered(id), 900);
   };
-  const leave = () => {
+  const leave = (id: string) => {
     window.clearTimeout(hoverTimer.current);
     hoverTimer.current = window.setTimeout(() => setHovered(null), 300);
+    window.clearTimeout(peekTimers.current[id]);
+    peekTimers.current[id] = window.setTimeout(
+      () => setPeeked((prev) => ({ ...prev, [id]: false })),
+      1600,
+    );
   };
 
   const at = (id: string) => pos?.[id] ?? { x: width / 2, y: 40 };
@@ -523,7 +534,7 @@ const ProjectGraph = () => {
             className="absolute -translate-x-1/2 -translate-y-1/2"
             style={{ left: at(p.title).x, top: at(p.title).y, zIndex: isOpen ? 20 : 10 }}
             onMouseEnter={() => enter(p.title)}
-            onMouseLeave={leave}
+            onMouseLeave={() => leave(p.title)}
             onClick={(e) => {
               e.stopPropagation();
               window.clearTimeout(hoverTimer.current);
@@ -538,10 +549,21 @@ const ProjectGraph = () => {
             ) : (
               <button
                 type="button"
-                className="whitespace-nowrap bg-background px-2 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                className={`relative block whitespace-nowrap px-2 py-1 text-sm transition-all duration-500 ease-out ${
+                  peeked[p.title]
+                    ? "scale-110 bg-card text-foreground shadow-elegant"
+                    : "bg-background text-muted-foreground"
+                }`}
                 aria-label={`Show ${p.title}`}
               >
                 {p.short}
+                <span
+                  className={`pointer-events-none absolute left-1/2 top-full -translate-x-1/2 whitespace-nowrap pt-1 text-[11px] text-muted-foreground transition-opacity duration-500 ${
+                    peeked[p.title] ? "opacity-100" : "opacity-0"
+                  }`}
+                >
+                  {p.subtitle}
+                </span>
               </button>
             )}
           </div>
