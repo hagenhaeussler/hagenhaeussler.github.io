@@ -42,11 +42,11 @@ const ProjectCard = ({ title, subtitle, description, tags, image, imageAlt, dela
   return (
     <div
       ref={ref}
-      className={`transition-all duration-700 ${
+      className={`break-inside-avoid mb-8 transition-all duration-700 ${
         isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
       }`}
     >
-      <Card className="p-6 h-full shadow-elegant transition-all duration-300 ease-out transform-gpu hover:-translate-y-1 hover:scale-[1.01] hover:shadow-deep group">
+      <Card className="p-6 shadow-elegant transition-all duration-300 ease-out transform-gpu hover:-translate-y-1 hover:scale-[1.01] hover:shadow-deep group">
         <div className="space-y-3">
           {image && (
             <img
@@ -79,6 +79,7 @@ const ProjectCard = ({ title, subtitle, description, tags, image, imageAlt, dela
 export const Projects = () => {
   const projects = [
     {
+      group: "chip",
       title: "Bachelor Thesis: Energy-Efficient AI Inference on Chiplets",
       subtitle: "TUM • Chair of Electronic Design Automation • in preparation",
       description: (
@@ -93,6 +94,7 @@ export const Projects = () => {
       tags: ["Chiplets", "Optimization", "Scheduling", "EDA"],
     },
     {
+      group: "chip",
       title: "RISC-V Processor with Caches: ASIC Competition Winner",
       subtitle: "EECS 151 • UC Berkeley • Jan – May 2026",
       description:
@@ -102,6 +104,7 @@ export const Projects = () => {
       imageAlt: "Place-and-route layout in Cadence Innovus from the EECS 151 ASIC lab",
     },
     {
+      group: "chip",
       title: "MACHT-AI Workshop on TSMC 16 nm FinFET",
       subtitle: "TUM • Chair of AI Processor Design • July 2026",
       description: (
@@ -115,6 +118,7 @@ export const Projects = () => {
       tags: ["RTL-to-GDS", "FinFET", "Static Timing", "Synopsys"],
     },
     {
+      group: "ml",
       title: "Sim-to-Real Validation Research",
       subtitle: "EECS 149 • UC Berkeley • Aug – Dec 2025",
       description: (
@@ -132,6 +136,7 @@ export const Projects = () => {
       imageAlt: "Tracked trajectory of the Pololu 3pi+ robot on the test track",
     },
     {
+      group: "sw",
       title: "Installation Planning Software at Nuno Labs",
       subtitle: "Founder's Associate, CTO team • since Nov 2026",
       description: (
@@ -144,6 +149,7 @@ export const Projects = () => {
       tags: ["React", "TypeScript", "FastAPI", "ERPNext"],
     },
     {
+      group: "sw",
       title: "LabPilot: AI Research Automation",
       subtitle: "Hack-Nation Venture Track • Apr – Aug 2026",
       description: (
@@ -156,6 +162,7 @@ export const Projects = () => {
       tags: ["LLM Agents", "React", "Node.js", "Hackathon"],
     },
     {
+      group: "sw",
       title: "Tutoring Platform for Independent Online Tutors",
       subtitle: "ENGIN 183E • UC Berkeley",
       description:
@@ -163,6 +170,7 @@ export const Projects = () => {
       tags: ["Full-Stack", "Google Auth", "Calendar API", "OpenAI"],
     },
     {
+      group: "sw",
       title: "Website for Tube Mill Control",
       subtitle: "Client project • 2026",
       description: (
@@ -176,6 +184,7 @@ export const Projects = () => {
       tags: ["Node.js", "Web Development", "CMS"],
     },
     {
+      group: "hw",
       title: "Embedded Cyber-Physical Systems",
       subtitle: "EECS 149 • UC Berkeley",
       description: (
@@ -188,6 +197,7 @@ export const Projects = () => {
       tags: ["Embedded Systems", "C", "Lingua Franca", "PID Control"],
     },
     {
+      group: "sw",
       title: "BJC Teacher Tracker Rails Project",
       subtitle: "CS 169L • UC Berkeley",
       description: (
@@ -201,6 +211,7 @@ export const Projects = () => {
       tags: ["Ruby on Rails", "Testing", "Feature Flags", "Team Software"],
     },
     {
+      group: "ml",
       title: "AI Search & Learning Algorithms",
       subtitle: "CS 188 • UC Berkeley",
       description:
@@ -208,12 +219,20 @@ export const Projects = () => {
       tags: ["AI", "Machine Learning", "Python", "Algorithms"],
     },
     {
+      group: "hw",
       title: "Hardware Engineering Projects",
       subtitle: "Independent Work",
       description:
-        "Solar-powered climate control device, ballistic optimization trebuchet, and chemical propulsion rocket. Earlier, during an internship at SONOTEC, I built and programmed a non-contact ultrasonic sensor for industrial tank monitoring.",
+        "Solar-powered climate control device, ballistic optimization trebuchet, and chemical propulsion rocket.",
       tags: ["Hardware", "Physics", "Design", "Prototyping"],
     },
+  ];
+
+  const groups = [
+    { id: "chip", label: "Chip Design" },
+    { id: "sw", label: "Software Engineering" },
+    { id: "ml", label: "Machine Learning & Robotics" },
+    { id: "hw", label: "Hardware & Embedded Systems" },
   ];
 
   return (
@@ -225,9 +244,18 @@ export const Projects = () => {
           </h2>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-8">
-          {projects.map((project, index) => (
-            <ProjectCard key={index} {...project} delay={index * 150} />
+        <div className="space-y-16">
+          {groups.map((group) => (
+            <div key={group.id}>
+              <h3 className="text-2xl lg:text-3xl font-bold mb-8 border-b border-border pb-3">{group.label}</h3>
+              <div className="columns-1 md:columns-2 gap-8">
+                {projects
+                  .filter((project) => project.group === group.id)
+                  .map((project, index) => (
+                    <ProjectCard key={project.title} {...project} delay={index * 150} />
+                  ))}
+              </div>
+            </div>
           ))}
         </div>
       </div>

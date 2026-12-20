@@ -16,7 +16,7 @@ export const Hero = () => {
   return (
     <section id="hero" className="min-h-screen flex items-center justify-center px-6 py-20">
       <div className="container max-w-6xl">
-        <div className="grid lg:grid-cols-2 gap-12 items-start">
+        <div className="grid lg:grid-cols-2 gap-12 items-center">
           <div
             className={`transition-all duration-1000 ${
               isVisible ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-12"
@@ -39,8 +39,7 @@ export const Hero = () => {
               <p>
                 From August 2025 to May 2026 I studied electrical engineering and computer science at{" "}
                 <a href="https://www.berkeley.edu" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">UC Berkeley</a> as a visiting student, fully funded by the{" "}
-                <a href="https://www.studienstiftung.de/en" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Studienstiftung des deutschen Volkes</a>. There my team won
-                the EECS 151 ASIC project competition. Since November 2026 I work as a Founder's Associate in the
+                <a href="https://www.studienstiftung.de/en" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Studienstiftung des deutschen Volkes</a>. Since November 2026 I work as a Founder's Associate in the
                 CTO team of <a href="https://nuno-labs.de" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Nuno Labs</a>.
               </p>
               <p>
