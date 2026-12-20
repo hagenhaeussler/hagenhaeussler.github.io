@@ -433,10 +433,10 @@ const ProjectGraph = () => {
       return;
     }
     const start = performance.now();
-    const duration = 600;
+    const duration = 1400;
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
-      const e = 1 - Math.pow(1 - t, 3);
+      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
       const cur: Record<string, Pt> = {};
       for (const id of allIds) {
         const a = from[id] ?? target[id];
@@ -471,24 +471,22 @@ const ProjectGraph = () => {
 
   const at = (id: string) => pos?.[id] ?? { x: width / 2, y: 40 };
   const sz = (id: string) => sizes[id] ?? { w: 0, h: 0 };
-  const groupOfOpen = open ? projects.find((p) => p.title === open)?.group : undefined;
 
   return (
     <div
       ref={containerRef}
-      className="relative w-full transition-[height] duration-500"
+      className="relative w-full transition-[height] duration-[1400ms] ease-in-out"
       style={{ height, visibility: pos ? "visible" : "hidden" }}
     >
       <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
         {links.map(([a, b]) => {
-          const highlighted = b === open || (a === ROOT && b === (groupOfOpen && groupKey(groupOfOpen)));
           return (
             <path
               key={`${a}-${b}`}
               d={curve(at(a), sz(a).h, at(b), sz(b).h)}
               fill="none"
               stroke="hsl(var(--foreground))"
-              strokeOpacity={highlighted ? 0.6 : 0.18}
+              strokeOpacity={0.18}
               strokeWidth={1}
             />
           );
@@ -534,7 +532,7 @@ const ProjectGraph = () => {
             }}
           >
             {isOpen ? (
-              <div className="w-80 bg-card p-5 shadow-elegant cursor-default animate-in fade-in zoom-in-95 duration-500">
+              <div className="w-80 bg-card p-5 shadow-elegant cursor-default animate-in fade-in zoom-in-95 duration-1000">
                 <ProjectDetails project={p} />
               </div>
             ) : (
