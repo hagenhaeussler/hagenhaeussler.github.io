@@ -66,21 +66,23 @@ export const Travels = () => {
           </h2>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
           {travels.map((travel) => (
             <Card
               key={travel.title}
-              className="overflow-hidden shadow-elegant transition-all duration-300 ease-out transform-gpu hover:-translate-y-1 hover:scale-[1.01] hover:shadow-deep"
+              className="group overflow-hidden shadow-elegant transition-all duration-300 ease-out transform-gpu hover:-translate-y-1 hover:scale-[1.01] hover:shadow-deep"
             >
               <img
                 src={travel.image}
                 alt={travel.title}
                 className="w-full aspect-[4/3] object-cover"
               />
-              <div className="p-4 space-y-2">
+              <div className="p-4">
                 <p className="text-lg font-semibold text-foreground">{travel.title}</p>
                 {travel.credit && (
-                  <p className="text-sm text-muted-foreground leading-relaxed">{travel.credit}</p>
+                  <p className="max-h-0 overflow-hidden opacity-0 text-sm text-muted-foreground leading-relaxed transition-all duration-500 ease-out group-hover:max-h-32 group-hover:opacity-100 group-hover:pt-2">
+                    {travel.credit}
+                  </p>
                 )}
               </div>
             </Card>
