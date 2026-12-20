@@ -44,8 +44,7 @@ export const Hero = () => {
               </p>
               <p>
                 Before university I graduated from the{" "}
-                <a href="https://www.georg-cantor-gymnasium.de" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Georg-Cantor-Gymnasium</a> in Halle (Saale) with an
-                Abitur of 1.0 and spent an exchange year at{" "}
+                <a href="https://www.georg-cantor-gymnasium.de" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Georg-Cantor-Gymnasium</a> in Halle (Saale) and spent an exchange year at{" "}
                 <a href="https://www.parkerschoolhawaii.org" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Parker School</a> in Hawaii. Outside of engineering I hold
                 a black belt in judo and serve on the board of the{" "}
                 <a href="https://www.agv-muenchen.de" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Akademischer Gesangverein München</a>.
