@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import asicLayout from "@/assets/projects/asic-innovus-layout.jpg";
 import sim2realTrajectory from "@/assets/projects/sim2real-trajectory.jpg";
@@ -16,17 +16,12 @@ interface Project {
   imageAlt?: string;
 }
 
-const groups: { id: GroupId; label: string; x: number; y: number }[] = [
-  { id: "chip", label: "Chip Design", x: 270, y: 220 },
-  { id: "sw", label: "Software Engineering", x: 730, y: 220 },
-  { id: "ml", label: "Machine Learning", x: 270, y: 560 },
-  { id: "hw", label: "Hardware, Embedded Systems & Robotics", x: 730, y: 560 },
+const groups: { id: GroupId; label: string }[] = [
+  { id: "chip", label: "Chip Design" },
+  { id: "sw", label: "Software Engineering" },
+  { id: "ml", label: "Machine Learning" },
+  { id: "hw", label: "Hardware, Embedded Systems & Robotics" },
 ];
-
-// Graph coordinates live in a 1000 x 780 box.
-const W = 1000;
-const H = 780;
-const CENTER = { x: 500, y: 390 };
 
 const projects: Project[] = [
   {
@@ -194,24 +189,6 @@ const projects: Project[] = [
 ];
 
 
-const layout = () => {
-  const positions: Record<string, { x: number; y: number }> = {};
-  for (const group of groups) {
-    const members = projects.filter((p) => p.group === group.id);
-    const base = Math.atan2(group.y - CENTER.y, group.x - CENTER.x);
-    const spread = members.length > 3 ? (32 * Math.PI) / 180 : (42 * Math.PI) / 180;
-    const radius = members.length > 3 ? 175 : 160;
-    members.forEach((p, k) => {
-      const angle = base + (k - (members.length - 1) / 2) * spread;
-      positions[p.title] = {
-        x: group.x + radius * Math.cos(angle),
-        y: group.y + radius * Math.sin(angle),
-      };
-    });
-  }
-  return positions;
-};
-
 const ProjectDetails = ({ project }: { project: Project }) => (
   <div className="space-y-3 text-left">
     {project.image && (
@@ -237,13 +214,192 @@ const ProjectDetails = ({ project }: { project: Project }) => (
   </div>
 );
 
+type Pt = { x: number; y: number };
+type Size = { w: number; h: number };
+
+const ROOT = "root";
+const groupKey = (id: GroupId) => `group:${id}`;
+const allIds = [ROOT, ...groups.map((g) => groupKey(g.id)), ...projects.map((p) => p.title)];
+const links: [string, string][] = [
+  ...groups.map((g) => [ROOT, groupKey(g.id)] as [string, string]),
+  ...projects.map((p) => [groupKey(p.group), p.title] as [string, string]),
+];
+
+// Small force layout: springs along links, rectangle-aware repulsion between all nodes,
+// the title fixed at the top, and an expanded card held in place so the rest moves away from it.
+const computeLayout = (width: number, sizes: Record<string, Size>, fixed: Record<string, Pt>) => {
+  const size = (id: string) => sizes[id] ?? { w: 120, h: 32 };
+  const pos: Record<string, Pt> = {};
+  const rootH = size(ROOT).h;
+  const top = rootH / 2 + 8;
+  pos[ROOT] = { x: width / 2, y: top };
+  groups.forEach((g, i) => {
+    pos[groupKey(g.id)] = { x: (width * (i + 0.5)) / groups.length, y: top + 150 };
+  });
+  groups.forEach((g, i) => {
+    const members = projects.filter((p) => p.group === g.id);
+    const gx = (width * (i + 0.5)) / groups.length;
+    members.forEach((p, k) => {
+      pos[p.title] = { x: gx + (k - (members.length - 1) / 2) * 60, y: top + 260 + k * 70 };
+    });
+  });
+  Object.entries(fixed).forEach(([id, pt]) => {
+    const { w, h } = size(id);
+    pos[id] = {
+      x: Math.min(width - w / 2 - 4, Math.max(w / 2 + 4, pt.x)),
+      y: Math.max(rootH + 40 + h / 2, pt.y),
+    };
+  });
+
+  const ids = allIds;
+  const iterations = 400;
+  for (let it = 0; it < iterations; it++) {
+    const force: Record<string, Pt> = {};
+    ids.forEach((id) => (force[id] = { x: 0, y: 0 }));
+
+    for (const [a, b] of links) {
+      const dx = pos[b].x - pos[a].x;
+      const dy = pos[b].y - pos[a].y;
+      const d = Math.max(Math.hypot(dx, dy), 1);
+      const rest = a === ROOT ? 190 : 110 + (size(b).h + size(b).w) / 6;
+      const f = 0.06 * (d - rest);
+      force[a].x += (f * dx) / d;
+      force[a].y += (f * dy) / d;
+      force[b].x -= (f * dx) / d;
+      force[b].y -= (f * dy) / d;
+    }
+
+    for (let i = 0; i < ids.length; i++) {
+      for (let j = i + 1; j < ids.length; j++) {
+        const a = ids[i];
+        const b = ids[j];
+        const dx = pos[b].x - pos[a].x || 0.01 * (j - i);
+        const dy = pos[b].y - pos[a].y || 0.01;
+        const d = Math.max(Math.hypot(dx, dy), 1);
+        const charge = 40000 / (d * d);
+        force[a].x -= (charge * dx) / d;
+        force[a].y -= (charge * dy) / d;
+        force[b].x += (charge * dx) / d;
+        force[b].y += (charge * dy) / d;
+        const pad = 28;
+        const ox = (size(a).w + size(b).w) / 2 + pad - Math.abs(dx);
+        const oy = (size(a).h + size(b).h) / 2 + pad - Math.abs(dy);
+        if (ox > 0 && oy > 0) {
+          if (ox < oy) {
+            const s = Math.sign(dx) * ox * 0.5;
+            force[a].x -= s;
+            force[b].x += s;
+          } else {
+            const s = Math.sign(dy) * oy * 0.5;
+            force[a].y -= s;
+            force[b].y += s;
+          }
+        }
+      }
+    }
+
+    groups.forEach((g, i) => {
+      const id = groupKey(g.id);
+      force[id].x += 0.25 * ((width * (i + 0.5)) / groups.length - pos[id].x);
+      force[id].y += 0.3 * (top + 150 - pos[id].y);
+    });
+    for (const p of projects) {
+      const g = pos[groupKey(p.group)];
+      const minY = g.y + 70;
+      if (pos[p.title].y < minY) force[p.title].y += 0.5 * (minY - pos[p.title].y);
+      force[p.title].x += 0.08 * (g.x - pos[p.title].x);
+    }
+
+    const step = 0.9 * (1 - it / iterations) + 0.05;
+    for (const id of ids) {
+      if (id === ROOT || fixed[id]) continue;
+      const { w, h } = size(id);
+      const fx = Math.max(-40, Math.min(40, force[id].x));
+      const fy = Math.max(-40, Math.min(40, force[id].y));
+      pos[id].x = Math.min(width - w / 2 - 4, Math.max(w / 2 + 4, pos[id].x + fx * step));
+      pos[id].y = Math.max(rootH + 40 + h / 2, pos[id].y + fy * step);
+    }
+  }
+  // Final pass: separate any boxes that still overlap, without the other forces.
+  for (let it = 0; it < 300; it++) {
+    let moved = false;
+    for (let i = 0; i < ids.length; i++) {
+      for (let j = i + 1; j < ids.length; j++) {
+        const a = ids[i];
+        const b = ids[j];
+        const dx = pos[b].x - pos[a].x || 0.01;
+        const dy = pos[b].y - pos[a].y || 0.01;
+        const pad = 16;
+        const ox = (size(a).w + size(b).w) / 2 + pad - Math.abs(dx);
+        const oy = (size(a).h + size(b).h) / 2 + pad - Math.abs(dy);
+        if (ox <= 0 || oy <= 0) continue;
+        moved = true;
+        const aStays = a === ROOT;
+        const bStays = b === ROOT;
+        const shareA = aStays ? 0 : bStays ? 1 : 0.5;
+        const shareB = bStays ? 0 : aStays ? 1 : 0.5;
+        if (ox < oy && !(a === ROOT || b === ROOT)) {
+          const sx = Math.sign(dx) * ox;
+          pos[a].x -= sx * shareA;
+          pos[b].x += sx * shareB;
+        } else {
+          const sy = Math.sign(dy) * oy;
+          pos[a].y -= sy * shareA;
+          pos[b].y += sy * shareB;
+        }
+        for (const id of [a, b]) {
+          const { w, h } = size(id);
+          pos[id].x = Math.min(width - w / 2 - 4, Math.max(w / 2 + 4, pos[id].x));
+          if (id !== ROOT) pos[id].y = Math.max(rootH + 40 + h / 2, pos[id].y);
+          const project = projects.find((p) => p.title === id);
+          if (project) {
+            const g = groupKey(project.group);
+            pos[id].y = Math.max(pos[g].y + (size(g).h + h) / 2 + 24, pos[id].y);
+          }
+        }
+      }
+    }
+    if (!moved) break;
+  }
+  const height = Math.max(...ids.map((id) => pos[id].y + size(id).h / 2)) + 24;
+  return { pos, height };
+};
+
+const curve = (a: Pt, ah: number, b: Pt, bh: number) => {
+  const down = b.y >= a.y;
+  const y1 = a.y + (down ? ah / 2 : -ah / 2);
+  const y2 = b.y + (down ? -bh / 2 : bh / 2);
+  const my = (y1 + y2) / 2;
+  return `M ${a.x} ${y1} C ${a.x} ${my}, ${b.x} ${my}, ${b.x} ${y2}`;
+};
+
 const ProjectGraph = () => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const nodeRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [width, setWidth] = useState(0);
+  const [sizes, setSizes] = useState<Record<string, Size>>({});
   const [hovered, setHovered] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
-  const positions = layout();
+  const [pos, setPos] = useState<Record<string, Pt> | null>(null);
+  const [height, setHeight] = useState(700);
+  const posRef = useRef<Record<string, Pt> | null>(null);
+  const hoverTimer = useRef<number>();
+  const frame = useRef<number>();
+
+  const open = hovered ?? pinned;
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    ro.observe(el);
+    setWidth(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     const close = () => {
+      window.clearTimeout(hoverTimer.current);
       setPinned(null);
       setHovered(null);
     };
@@ -251,37 +407,88 @@ const ProjectGraph = () => {
     return () => document.removeEventListener("click", close);
   }, []);
 
-  const active = hovered ?? pinned;
-  const activeGroup = active ? projects.find((p) => p.title === active)?.group : undefined;
-  const pct = (x: number, y: number) => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` });
+  // Measure every node after each render; a change in size triggers a new layout.
+  useLayoutEffect(() => {
+    let changed = false;
+    const next: Record<string, Size> = { ...sizes };
+    for (const id of allIds) {
+      const el = nodeRefs.current[id];
+      if (!el) continue;
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      if (!next[id] || Math.abs(next[id].w - w) > 1 || Math.abs(next[id].h - h) > 1) {
+        next[id] = { w, h };
+        changed = true;
+      }
+    }
+    if (changed) setSizes(next);
+  });
+
+  const animateTo = useCallback((target: Record<string, Pt>) => {
+    const from = posRef.current;
+    window.cancelAnimationFrame(frame.current ?? 0);
+    if (!from) {
+      posRef.current = target;
+      setPos(target);
+      return;
+    }
+    const start = performance.now();
+    const duration = 600;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const e = 1 - Math.pow(1 - t, 3);
+      const cur: Record<string, Pt> = {};
+      for (const id of allIds) {
+        const a = from[id] ?? target[id];
+        cur[id] = { x: a.x + (target[id].x - a.x) * e, y: a.y + (target[id].y - a.y) * e };
+      }
+      posRef.current = cur;
+      setPos(cur);
+      if (t < 1) frame.current = window.requestAnimationFrame(tick);
+    };
+    frame.current = window.requestAnimationFrame(tick);
+  }, []);
+
+  useEffect(() => {
+    if (!width || allIds.some((id) => !sizes[id])) return;
+    const fixed: Record<string, Pt> = {};
+    if (open && posRef.current) fixed[open] = posRef.current[open];
+    const result = computeLayout(width, sizes, fixed);
+    setHeight(result.height);
+    animateTo(result.pos);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [width, sizes, open]);
+
+  const enter = (id: string) => {
+    window.clearTimeout(hoverTimer.current);
+    if (hovered === id) return;
+    hoverTimer.current = window.setTimeout(() => setHovered(id), 350);
+  };
+  const leave = () => {
+    window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = window.setTimeout(() => setHovered(null), 300);
+  };
+
+  const at = (id: string) => pos?.[id] ?? { x: width / 2, y: 40 };
+  const sz = (id: string) => sizes[id] ?? { w: 0, h: 0 };
+  const groupOfOpen = open ? projects.find((p) => p.title === open)?.group : undefined;
 
   return (
-    <div className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 w-full h-full" aria-hidden="true">
-        {groups.map((g) => (
-          <line
-            key={g.id}
-            x1={CENTER.x}
-            y1={CENTER.y}
-            x2={g.x}
-            y2={g.y}
-            stroke="hsl(var(--foreground))"
-            strokeOpacity={activeGroup === g.id ? 0.7 : 0.25}
-            strokeWidth={1}
-          />
-        ))}
-        {projects.map((p) => {
-          const g = groups.find((group) => group.id === p.group)!;
-          const pos = positions[p.title];
+    <div
+      ref={containerRef}
+      className="relative w-full transition-[height] duration-500"
+      style={{ height, visibility: pos ? "visible" : "hidden" }}
+    >
+      <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+        {links.map(([a, b]) => {
+          const highlighted = b === open || (a === ROOT && b === (groupOfOpen && groupKey(groupOfOpen)));
           return (
-            <line
-              key={p.title}
-              x1={g.x}
-              y1={g.y}
-              x2={pos.x}
-              y2={pos.y}
+            <path
+              key={`${a}-${b}`}
+              d={curve(at(a), sz(a).h, at(b), sz(b).h)}
+              fill="none"
               stroke="hsl(var(--foreground))"
-              strokeOpacity={active === p.title ? 0.7 : 0.15}
+              strokeOpacity={highlighted ? 0.6 : 0.18}
               strokeWidth={1}
             />
           );
@@ -289,10 +496,11 @@ const ProjectGraph = () => {
       </svg>
 
       <div
-        className="absolute -translate-x-1/2 -translate-y-1/2 text-center"
-        style={pct(CENTER.x, CENTER.y)}
+        ref={(el) => (nodeRefs.current[ROOT] = el)}
+        className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap"
+        style={{ left: at(ROOT).x, top: at(ROOT).y }}
       >
-        <h2 className="text-3xl lg:text-4xl font-bold whitespace-nowrap bg-background px-4 py-2">
+        <h2 className="text-4xl lg:text-5xl font-bold px-4">
           Projects <span className="text-accent">&</span> Research
         </h2>
       </div>
@@ -300,45 +508,39 @@ const ProjectGraph = () => {
       {groups.map((g) => (
         <div
           key={g.id}
-          className="absolute -translate-x-1/2 -translate-y-1/2 text-center whitespace-nowrap"
-          style={pct(g.x, g.y)}
+          ref={(el) => (nodeRefs.current[groupKey(g.id)] = el)}
+          className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap bg-card px-4 py-2 text-sm font-bold shadow-elegant"
+          style={{ left: at(groupKey(g.id)).x, top: at(groupKey(g.id)).y }}
         >
-          <div className="bg-card px-4 py-2 text-sm font-bold shadow-elegant">
-            {g.label}
-          </div>
+          {g.label}
         </div>
       ))}
 
       {projects.map((p) => {
-        const pos = positions[p.title];
-        const open = active === p.title;
-        const left = pos.x < CENTER.x;
-        const top = pos.y < CENTER.y;
+        const isOpen = open === p.title;
         return (
           <div
             key={p.title}
-            className="absolute"
-            style={{ ...pct(pos.x, pos.y), zIndex: open ? 30 : 10 }}
-            onMouseEnter={() => setHovered(p.title)}
-            onMouseLeave={() => setHovered(null)}
+            ref={(el) => (nodeRefs.current[p.title] = el)}
+            className="absolute -translate-x-1/2 -translate-y-1/2"
+            style={{ left: at(p.title).x, top: at(p.title).y, zIndex: isOpen ? 20 : 10 }}
+            onMouseEnter={() => enter(p.title)}
+            onMouseLeave={leave}
             onClick={(e) => {
               e.stopPropagation();
+              window.clearTimeout(hoverTimer.current);
               setPinned(p.title);
+              setHovered(null);
             }}
           >
-            {open ? (
-              <div
-                className="w-80 bg-card p-5 shadow-deep cursor-default"
-                style={{
-                  transform: `translate(${left ? "-20%" : "-80%"}, ${top ? "-24px" : "calc(-100% + 24px)"})`,
-                }}
-              >
+            {isOpen ? (
+              <div className="w-80 bg-card p-5 shadow-elegant cursor-default animate-in fade-in zoom-in-95 duration-500">
                 <ProjectDetails project={p} />
               </div>
             ) : (
               <button
                 type="button"
-                className="-translate-x-1/2 -translate-y-1/2 whitespace-nowrap bg-background px-2 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                className="whitespace-nowrap bg-background px-2 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
                 aria-label={`Show ${p.title}`}
               >
                 {p.short}
@@ -374,7 +576,7 @@ const ProjectList = () => (
 );
 
 export const Projects = () => (
-  <section id="projects" className="min-h-screen flex items-center justify-center px-6 py-20">
+  <section id="projects" className="px-6 py-20">
     <div className="container max-w-6xl">
       <div className="hidden lg:block">
         <ProjectGraph />

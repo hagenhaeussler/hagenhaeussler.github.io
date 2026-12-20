@@ -16,7 +16,7 @@ export const Hero = () => {
   return (
     <section id="hero" className="min-h-screen flex items-center justify-center px-6 py-20">
       <div className="container max-w-6xl">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
+        <div className="grid lg:grid-cols-2 gap-12 items-start">
           <div
             className={`transition-all duration-1000 ${
               isVisible ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-12"
@@ -45,9 +45,7 @@ export const Hero = () => {
               <p>
                 Before university I graduated from the{" "}
                 <a href="https://www.georg-cantor-gymnasium.de" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Georg-Cantor-Gymnasium</a> in Halle (Saale) and spent an exchange year at{" "}
-                <a href="https://www.parkerschoolhawaii.org" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Parker School</a> in Hawaii. Outside of engineering I hold
-                a black belt in judo and serve on the board of the{" "}
-                <a href="https://www.agv-muenchen.de" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Akademischer Gesangverein München</a>.
+                <a href="https://www.parkerschoolhawaii.org" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Parker School</a> in Hawaii. Outside of engineering I hold a black belt in judo.
               </p>
               <p>
                 I'm passionate about application-specific integrated circuits, machine learning in cyber-physical
@@ -93,7 +91,7 @@ export const Hero = () => {
           </div>
 
           <div
-            className={`flex justify-center transition-all duration-1000 delay-300 ${
+            className={`hero-photo lg:mt-[4.5rem] flex justify-center transition-all duration-1000 delay-300 ${
               isVisible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-12"
             }`}
           >
