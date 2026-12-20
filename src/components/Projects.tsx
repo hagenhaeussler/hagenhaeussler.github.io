@@ -221,7 +221,6 @@ const ROOT = "root";
 const groupKey = (id: GroupId) => `group:${id}`;
 const allIds = [ROOT, ...groups.map((g) => groupKey(g.id)), ...projects.map((p) => p.title)];
 const links: [string, string][] = [
-  ...groups.map((g) => [ROOT, groupKey(g.id)] as [string, string]),
   ...projects.map((p) => [groupKey(p.group), p.title] as [string, string]),
 ];
 
@@ -234,7 +233,7 @@ const computeLayout = (width: number, sizes: Record<string, Size>, fixed: Record
   const top = rootH / 2 + 8;
   pos[ROOT] = { x: width / 2, y: top };
   groups.forEach((g, i) => {
-    pos[groupKey(g.id)] = { x: (width * (i + 0.5)) / groups.length, y: top + 150 };
+    pos[groupKey(g.id)] = { x: (width * (i + 0.5)) / groups.length, y: top + 120 };
   });
   groups.forEach((g, i) => {
     const members = projects.filter((p) => p.group === g.id);
@@ -252,6 +251,8 @@ const computeLayout = (width: number, sizes: Record<string, Size>, fixed: Record
   });
 
   const ids = allIds;
+  const rowY = top + 120;
+  const isGroup = (id: string) => id.startsWith("group:");
   const iterations = 400;
   for (let it = 0; it < iterations; it++) {
     const force: Record<string, Pt> = {};
@@ -301,7 +302,6 @@ const computeLayout = (width: number, sizes: Record<string, Size>, fixed: Record
     groups.forEach((g, i) => {
       const id = groupKey(g.id);
       force[id].x += 0.25 * ((width * (i + 0.5)) / groups.length - pos[id].x);
-      force[id].y += 0.3 * (top + 150 - pos[id].y);
     });
     for (const p of projects) {
       const g = pos[groupKey(p.group)];
@@ -318,6 +318,7 @@ const computeLayout = (width: number, sizes: Record<string, Size>, fixed: Record
       const fy = Math.max(-40, Math.min(40, force[id].y));
       pos[id].x = Math.min(width - w / 2 - 4, Math.max(w / 2 + 4, pos[id].x + fx * step));
       pos[id].y = Math.max(rootH + 40 + h / 2, pos[id].y + fy * step);
+      if (isGroup(id)) pos[id].y = rowY;
     }
   }
   // Final pass: separate any boxes that still overlap, without the other forces.
@@ -334,14 +335,15 @@ const computeLayout = (width: number, sizes: Record<string, Size>, fixed: Record
         const oy = (size(a).h + size(b).h) / 2 + pad - Math.abs(dy);
         if (ox <= 0 || oy <= 0) continue;
         moved = true;
-        const aStays = a === ROOT;
-        const bStays = b === ROOT;
+        const aStays = a === ROOT || isGroup(a);
+        const bStays = b === ROOT || isGroup(b);
         const shareA = aStays ? 0 : bStays ? 1 : 0.5;
         const shareB = bStays ? 0 : aStays ? 1 : 0.5;
-        if (ox < oy && !(a === ROOT || b === ROOT)) {
+        const bothRow = isGroup(a) && isGroup(b);
+        if (bothRow || (ox < oy && !(a === ROOT || b === ROOT))) {
           const sx = Math.sign(dx) * ox;
-          pos[a].x -= sx * shareA;
-          pos[b].x += sx * shareB;
+          pos[a].x -= sx * (bothRow ? 0.5 : shareA);
+          pos[b].x += sx * (bothRow ? 0.5 : shareB);
         } else {
           const sy = Math.sign(dy) * oy;
           pos[a].y -= sy * shareA;
