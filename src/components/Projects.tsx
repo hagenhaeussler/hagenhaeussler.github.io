@@ -43,10 +43,10 @@ const projects: Project[] = [
   {
     group: "chip",
     short: "RISC-V ASIC",
-    title: "RISC-V Processor with Caches: ASIC Competition Winner",
+    title: "RISC-V Processor with Caches",
     subtitle: "EECS 151 • UC Berkeley • Jan – May 2026",
     description:
-      "Team project in the Berkeley ASIC lab, taking a pipelined RISC-V processor from SystemVerilog RTL through simulation, synthesis and place-and-route in the SkyWater 130 nm process. I implemented the register file and immediate generator, integrated the pipeline and compared cache variants with an automated experiment pipeline. Our design reached a 500% figure-of-merit increase and won first place among 30+ teams.",
+      "Team project in the Berkeley ASIC lab, taking a pipelined RISC-V processor from SystemVerilog RTL through simulation, synthesis and place-and-route in the SkyWater 130 nm process. I implemented the register file and immediate generator, integrated the pipeline and compared cache variants with an automated experiment pipeline. Our design reached a 500% figure-of-merit increase.",
     tags: ["RISC-V", "SystemVerilog", "ASIC", "Cadence Innovus"],
     image: asicLayout,
     imageAlt: "Place-and-route layout in Cadence Innovus from the EECS 151 ASIC lab",
@@ -551,7 +551,7 @@ const ProjectGraph = () => {
                 type="button"
                 className={`relative block whitespace-nowrap px-2 py-1 text-sm transition-all duration-500 ease-out ${
                   peeked[p.title]
-                    ? "scale-110 bg-card text-foreground shadow-elegant"
+                    ? "scale-125 bg-card text-foreground shadow-elegant"
                     : "bg-background text-muted-foreground"
                 }`}
                 aria-label={`Show ${p.title}`}
