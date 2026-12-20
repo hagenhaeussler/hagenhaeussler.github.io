@@ -24,24 +24,37 @@ export const Hero = () => {
           >
             <h1 className="text-5xl lg:text-7xl font-bold tracking-tight leading-tight">
               Hagen{" "}
-              <span className="text-xl lg:text-2xl">
-                Haeussler (Häußler)
-              </span>
+              <span className="text-xl lg:text-2xl">Haeussler/Häußler</span>
             </h1>
-            
-            <div className="space-y-2 mt-4">
-            <p className="text-xl text-muted-foreground leading-relaxed">
-              I'm an Engineering Science student at the Technical University of Munich. I spent the past two semesters at UC Berkeley, sponsored by{" "}
-              <a
-                href="https://www.studienstiftung.de/en"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:underline"
-              >
-                Studienstiftung des deutschen Volkes
-              </a>
-              . I'm passionate about Application Specific Integrated Circuits, machine learning in cyber-physical systems, robots, and full-stack software development.
-            </p>
+
+            <div className="space-y-4 mt-4 text-lg text-muted-foreground leading-relaxed">
+              <p>
+                I'm an Engineering Science student at the{" "}
+                <a href="https://www.tum.de/en/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Technical University of Munich</a>, graduating in March 2027,
+                with a focus on integrated circuit design, embedded systems and control theory. I'm preparing my
+                bachelor thesis at the{" "}
+                <a href="https://www.ce.cit.tum.de/en/eda/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Chair of Electronic Design Automation</a>{" "}
+                on energy-efficient AI inference on chiplet systems.
+              </p>
+              <p>
+                From August 2025 to May 2026 I studied electrical engineering and computer science at{" "}
+                <a href="https://www.berkeley.edu" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">UC Berkeley</a> as a visiting student, fully funded by the{" "}
+                <a href="https://www.studienstiftung.de/en" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Studienstiftung des deutschen Volkes</a>. There my team won
+                the EECS 151 ASIC project competition. Since November 2026 I work as a Founder's Associate in the
+                CTO team of <a href="https://nuno-labs.de" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Nuno Labs</a>.
+              </p>
+              <p>
+                Before university I graduated from the{" "}
+                <a href="https://www.georg-cantor-gymnasium.de" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Georg-Cantor-Gymnasium</a> in Halle (Saale) with an
+                Abitur of 1.0 and spent an exchange year at{" "}
+                <a href="https://www.parkerschoolhawaii.org" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Parker School</a> in Hawaii. Outside of engineering I hold
+                a black belt in judo and serve on the board of the{" "}
+                <a href="https://www.agv-muenchen.de" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Akademischer Gesangverein München</a>.
+              </p>
+              <p>
+                I'm passionate about application-specific integrated circuits, machine learning in cyber-physical
+                systems, robots and full-stack software development.
+              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-4 pt-4">

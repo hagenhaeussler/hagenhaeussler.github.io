@@ -6,6 +6,7 @@ export const BookRecommendations = () => {
     "Homo Deus: A History of Tomorrow by Yuval Noah Harari",
     "The 7 Habits of Highly Effective People by Stephen R. Covey",
     "Factfulness: Ten Reasons We're Wrong About the World – and Why Things Are Better Than You Think by Hans Rosling",
+    "Hyperion and The Fall of Hyperion by Dan Simmons",
   ];
 
   return (

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Hero } from "@/components/Hero";
-import { Education } from "@/components/Education";
 import { Projects } from "@/components/Projects";
 import { Travels } from "@/components/Travels";
 import { BookRecommendations } from "@/components/BookRecommendations";
@@ -8,7 +7,7 @@ import { ScrollIndicator } from "@/components/ScrollIndicator";
 
 const Index = () => {
   const [activeSection, setActiveSection] = useState(0);
-  const sections = ["hero", "education", "projects", "travels", "book-recommendations"];
+  const sections = ["hero", "projects", "travels", "book-recommendations"];
 
   useEffect(() => {
     const handleScroll = () => {
@@ -45,7 +44,6 @@ const Index = () => {
       />
       
       <Hero />
-      <Education />
       <Projects />
       <Travels />
       <BookRecommendations />
